@@ -110,6 +110,7 @@ export default function ImageMng() {
             onSelect={onSelectImageView}
             selectedIndex={selectedImageIndex}
             onDelete={onDeleteImage}
+            autoFocus={false}
           />
         </ResizablePanel>
         <ResizableHandle
