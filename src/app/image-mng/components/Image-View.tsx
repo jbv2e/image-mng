@@ -35,38 +35,12 @@ const ImageView = ({
 
   const [containerSize, setContainerSize] = useState<{ width: number; height: number }>({ width: 0, height: 0 })
   const [imgSize, setImgSize] = useState<{ width: number; height: number }>({ width: 0, height: 0 })
-  const [scale, setScale] = useState(1.0)
+  const [scale, setScale] = useState<number>(100)
 
   // 팬(드래그)
   const [isDragging, setIsDragging] = useState(false)
   const [dragStart, setDragStart] = useState<{ x: number; y: number } | null>(null)
   const [imgOffset, setImgOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 })
-
-  // 컨테이너 리사이즈 감지
-  useEffect(() => {
-    const el = containerRef.current
-    if (!el) return
-
-    const resizeObserver = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const { width, height } = entry.contentRect
-        setContainerSize({ width, height })
-      }
-    })
-    resizeObserver.observe(el)
-
-    return () => {
-      resizeObserver.unobserve(el)
-      resizeObserver.disconnect()
-    }
-  }, [])
-
-  useEffect(() => {
-    setImgSize({
-      width: scale * ImageItems[selectedIndex]?.width || 0,
-      height: scale * ImageItems[selectedIndex]?.height || 0,
-    })
-  }, [scale, selectedIndex, ImageItems])
 
   // 이미지 인덱스 변경
   const prevImage = useCallback(() => {
@@ -87,86 +61,14 @@ const ImageView = ({
     setImgOffset({ x: 0, y: 0 })
   }, [ImageItems, selectedIndex, onSelect])
 
-  // 배율에 맞춰 보여질 이미지 크기 계산
-  // const fitScale = useMemo(() => {
-
-  //   // setImgSize({ width: ImageItems[selectedIndex].width , height: ImageItems[selectedIndex].height || 0 })
-
-  //   // if (imgSize.width === 0 || imgSize.height === 0) return 1
-  //   // const scaleX = containerSize.width / imgSize.width
-  //   // const scaleY = containerSize.height / imgSize.height
-  //   // return Math.min(scaleX, scaleY, 1)
-  // }, [ImageItems, selectedIndex, scale])
-
-  // 이미지 크기가 containerSize 보다 클때  팬 가능
-  const pannable = useMemo(() => {
-    return imgSize.width > containerSize.width || imgSize.height > containerSize.height
-  }, [imgSize, containerSize])
-
-  // 이미지 로드 후 natural 크기로 설정
-  const onImageLoad = useCallback((e: React.SyntheticEvent<HTMLImageElement, Event>) => {
-    const img = imgRef.current
-    if (!img) return
-    setImgSize({ width: img.naturalWidth, height: img.naturalHeight })
-  }, [])
-  //**** 이미지 div 이벤트 */
-
-  const onMouseDown = useCallback(
-    (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
-      if (!pannable) return
-      setIsDragging(true)
-      setDragStart({ x: e.clientX - imgOffset.x, y: e.clientY - imgOffset.y })
-    },
-    [pannable, imgOffset],
-  )
-
-  const onMouseUp = useCallback(() => {
-    setIsDragging(false)
-    setDragStart(null)
-  }, [])
-
-  const onMouseLeave = useCallback(() => {
-    isDragging && setDragStart(null)
-  }, [isDragging])
-
-  const onMouseMove = useCallback(
-    (e: MouseEvent) => {
-      if (!isDragging || !dragStart) return
-      const newX = e.clientX - dragStart.x
-      const newY = e.clientY - dragStart.y
-      setImgOffset({ x: newX, y: newY })
-    },
-    [isDragging, dragStart],
-  )
-
-  const endDrag = useCallback(() => {
-    setIsDragging(false)
-    setDragStart(null)
-  }, [])
-
   useEffect(() => {
-    if (!isDragging) return
+    setImgSize({
+      width: (scale / 100.0) * ImageItems[selectedIndex]?.width || 0,
+      height: (scale / 100.0) * ImageItems[selectedIndex]?.height || 0,
+    })
+  }, [scale, selectedIndex, ImageItems])
 
-    const handleMouseUp = () => {
-      endDrag()
-    }
-
-    window.addEventListener('mouseup', handleMouseUp)
-    window.addEventListener('mousemove', onMouseMove)
-    return () => {
-      window.removeEventListener('mouseup', handleMouseUp)
-    }
-  }, [isDragging, onMouseMove, endDrag])
-
-  // 스타일 변환
-  const transformStyle = useMemo(() => {
-    return {
-      transform: `translate(${imgOffset.x}px, ${imgOffset.y}px) scale(${scale})`,
-      transition: isDragging ? 'none' : 'transform 0.12s ease-out',
-      transformOrigin: 'center center',
-    } as React.CSSProperties
-  }, [imgOffset, scale, isDragging])
-
+  // console.log(imgSize)
   return (
     <div
       ref={containerRef}
@@ -212,11 +114,23 @@ const ImageView = ({
 
         {/* 확대/축소 삭제 */}
         <div className='pointer-events-auto flex items-center bg-black/40 rounded-full gap-1 text-white p-1'>
-          <Button variant='ghost' size='icon' className='h-8 w-8 p-0' aria-label='Zoom In'>
+          <Button
+            variant='ghost'
+            size='icon'
+            className='h-8 w-8 p-0'
+            aria-label='Zoom In'
+            onClick={() => setScale((prev: number) => prev + 10)}
+          >
             <ZoomIn className='h-4 w-4' />
           </Button>
-          <span className='mx-1 text-xs tabular-nums'>{Math.round(scale * 100)}</span>
-          <Button variant='ghost' size='icon' className='h-8 w-8 p-0' aria-label='Zoom Out'>
+          <span className='mx-1 text-xs tabular-nums'>{Math.round(scale)}%</span>
+          <Button
+            variant='ghost'
+            size='icon'
+            className='h-8 w-8 p-0'
+            aria-label='Zoom Out'
+            onClick={() => setScale((prev: number) => prev - 10)}
+          >
             <ZoomOut className='h-4 w-4' />
           </Button>
           <Button variant='ghost' size='icon' className='h-8 w-8 p-0' aria-label='Reset Zoom'>
@@ -241,25 +155,20 @@ const ImageView = ({
         role='presentation'
       > */}
       <div
-        className={cn(
-          'relative z-10 m-auto flex h-full w-full items-center justify-center overflow-hidden',
-          pannable ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default',
-        )}
-        onMouseDown={onMouseDown}
-        onMouseLeave={() => isDragging && setIsDragging(false)}
+        className={cn('relative z-10 m-auto flex h-full w-full items-center justify-center overflow-auto')}
         aria-label='이미지 뷰어'
-        role='application'
+        role='presentation'
       >
         {ImageItems[selectedIndex] ? (
           <Image
             ref={imgRef}
             src={ImageItems[selectedIndex].src}
             alt={ImageItems[selectedIndex].name || `Image ${selectedIndex + 1}`}
-            className='pointer-events-none max-h-none max-w-none select-none'
+            className='pointer-events-none max-h-none max-w-none select-none '
+            style={{ width: imgSize.width, height: imgSize.height }}
             width={imgSize.width}
             height={imgSize.height}
             // fill
-            style={transformStyle}
             // onLoad={onImageLoad}
             draggable={false}
           />
