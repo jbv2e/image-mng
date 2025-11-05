@@ -1,3 +1,4 @@
+'use client'
 import { useCallback, useEffect } from 'react'
 import { toast } from 'sonner'
 import LabelInput from '@/components/common/LabelInput'
@@ -10,9 +11,9 @@ type ImageInfoProps = {
 }
 
 const ImageInfo = ({ ImageItem }: ImageInfoProps) => {
-  useEffect(() => {
-    console.log('ImageItem in ImageInfo:', ImageItem)
-  }, [ImageItem])
+  // useEffect(() => {
+  //   console.log('ImageItem in ImageInfo:', ImageItem)
+  // }, [ImageItem])
 
   const handleCopy = useCallback((text: string) => {
     navigator.clipboard.writeText(text)

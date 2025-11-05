@@ -1,27 +1,19 @@
 'use client'
-import { useEffect, useState } from 'react'
-// import { ImageList } from '@/app/components/image-mng/ImageList'
-// import { ImageList } from '@/app/components/image-mng/ImageList'
+import { useCallback, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
-
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { cn } from '@/lib/utils'
 import ImageInfo from './components/Image-Info'
 import { ImageList } from './components/Image-List'
 import { ImageView } from './components/Image-View'
-import type { ImageItem } from './types/image'
+import { type ImageItem, ImagesResponseSchema } from './types/image'
 
-// type ImageItem = {
-//   src: string
-//   name: string
-// }
-
-const FALLBACK_ERROR = '이미지 목록을 불러오지 못했습니다.'
+const FALLBACK_ERROR = '?��?지 목록??불러?��? 못했?�니??'
 
 export default function ImageMng() {
-  const [images, setImages] = useState<ImageItem[]>([]) // 이미지 목록 상태
+  const [images, setImages] = useState<ImageItem[]>([])
   const [selectedImageIndex, setSelectedImageIndex] = useState<number>(0)
-  const [selectedImage, setSelectedImage] = useState<string | null>(null) // 선택된 이미지 상태
+  const [selectedImage, setSelectedImage] = useState<string | null>(null)
 
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -39,16 +31,24 @@ export default function ImageMng() {
           throw new Error(`API responded with ${response.status}`)
         }
 
-        const data: { images?: string[] } = await response.json()
-        console.log(data)
+        const data = await response.json()
+
+        // 타입 검증
+        const parsed = ImagesResponseSchema.safeParse(data)
+        if (!parsed.success) {
+          throw new Error('Invalid data format from API')
+        }
+
+        // console.log(parsed)
 
         if (!isCancelled) {
-          const imageItems =
-            data.images?.map((src) => ({
-              src,
-              name: src.split('/').pop() ?? src,
-            })) ?? []
-          setImages(imageItems)
+          // const imageItems =
+          // parsed.data.images.map
+          // .map((src: unknown) => ({
+          //   src,
+          //   name: src.split('/').pop() ?? src,
+          // })) ?? []
+          setImages(parsed.data.images)
         }
       } catch (err) {
         if (!isCancelled) {
@@ -69,40 +69,41 @@ export default function ImageMng() {
     }
   }, [])
 
-  const onSelectImageList = (index: number) => {
+  const onSelectImageList = useCallback((index: number) => {
     setSelectedImageIndex(index)
-    console.log('Selected image src:', index, images[index].src)
-  }
+    // console.log(`list select : ${index}`)
+    // console.log('Selected image src:', index, images[index].src)
+  }, [])
 
-  const onSelectImageView = (index: number) => {
+  const onSelectImageView = useCallback((index: number) => {
     setSelectedImageIndex(index)
-    console.log('Selected image View src:', index, images[index].src)
-  }
+    // console.log(index)
+    // console.log('Selected image View src:', index, images[index].src)
+  }, [])
 
-  const onDeleteImage = (index: number) => {
-    const updatedImages = images.filter((_, i) => i !== index)
-    setImages(updatedImages)
-    setSelectedImageIndex(0)
-  }
+  const onDeleteImage = useCallback(
+    (index: number) => {
+      const updatedImages = images.filter((_, i) => i !== index)
+      setImages(updatedImages)
+      setSelectedImageIndex(0)
+    },
+    [images],
+  )
 
   return (
     <div className='flex h-full w-full'>
-      {/* 리사이즈 그룹 */}
       <ResizablePanelGroup direction='horizontal' className=''>
         <ResizablePanel defaultSize={15} minSize={15} maxSize={40} className='items-center justify-center bg-muted/40'>
           <div className='w-full h-full flex flex-col gap-4'>
-            {/* 왼쪽 패널 */}
-            <ImageList onSelect={onSelectImageList} ImageItems={images} />
+            <ImageList onSelect={onSelectImageList} ImageItems={images} selectedIndex={selectedImageIndex} />
           </div>
         </ResizablePanel>
-        {/* 스플리터 핸들 */}
         <ResizableHandle
           withHandle
           className={cn(
             'w-1 bg-border hover:bg-primary/40 cursor-col-resize transition-colors duration-150 ease-in-out',
           )}
         />
-        {/* 메인 패널 */}
         <ResizablePanel className='flex-1 items-center justify-center bg-amber-100 '>
           <ImageView
             ImageItems={images}

@@ -1,7 +1,8 @@
 'use client'
 
+import { on } from 'events'
 import Image from 'next/image'
-import { useCallback, useEffect, useState } from 'react'
+import { use, useCallback, useEffect, useState } from 'react'
 import { Card } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
@@ -15,16 +16,17 @@ import type { ImageItem } from '../types/image'
 
 type ImageListProps = {
   ImageItems: ImageItem[]
+  selectedIndex: number
   onSelect: (src: number) => void
   error?: string | null
 }
 
 const FALLBACK_ERROR = '이미지 목록을 불러오지 못했습니다.'
 
-const ImageList = ({ onSelect, ImageItems, error, ...props }: ImageListProps) => {
+const ImageList = ({ onSelect, ImageItems, selectedIndex, error, ...props }: ImageListProps) => {
   // const [images, setImages] = useState<ImageItem[]>([])
   const [isLoading, setIsLoading] = useState(true)
-  const [selectedIndex, setSelectedIndex] = useState<number>(0)
+  // const [selectedIndex, setSelectedIndex] = useState<number>(0)
   // const [error, setError] = useState<string | null>(null)
 
   const handleKeyDown = useCallback(
@@ -36,16 +38,32 @@ const ImageList = ({ onSelect, ImageItems, error, ...props }: ImageListProps) =>
         // Move to previous item
         e.preventDefault()
         // selectedIndex가 0보다 크면 1 감소, 그렇지 않으면 마지막 인덱스로 설정
-        setSelectedIndex((prevIndex) => (prevIndex > 0 ? prevIndex - 1 : ImageItems.length - 1))
+        // setSelectedIndex((prevIndex) => (prevIndex > 0 ? prevIndex - 1 : ImageItems.length - 1))
+        onSelect((selectedIndex - 1 + ImageItems.length) % ImageItems.length)
       } else if (e.key === 'ArrowDown') {
         // Move to next item
         e.preventDefault()
         // selectedIndex가 마지막 인덱스보다 작으면 1 증가, 그렇지 않으면 0으로 설정
-        setSelectedIndex((prevIndex) => (prevIndex + 1) % ImageItems.length)
+        // setSelectedIndex((prevIndex) => (prevIndex + 1) % ImageItems.length)
+        onSelect((selectedIndex + 1) % ImageItems.length)
       }
     },
-    [ImageItems],
+    [ImageItems, onSelect, selectedIndex],
   )
+
+  const cardClickHandler = useCallback(
+    (i: number) => {
+      onSelect(i)
+    },
+    [onSelect],
+  )
+
+  useEffect(() => {
+    if (!ImageItems.length) return
+
+    const active = document.querySelector<HTMLDivElement>(`[data-image-index="${selectedIndex}"]`)
+    active?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [selectedIndex, ImageItems.length])
 
   // 키보드 이벤트 등록
   useEffect(() => {
@@ -54,9 +72,9 @@ const ImageList = ({ onSelect, ImageItems, error, ...props }: ImageListProps) =>
   }, [handleKeyDown])
 
   // ✅ 인덱스 변경 시 즉시 상위로 전달
-  useEffect(() => {
-    if (ImageItems.length > 0) onSelect(selectedIndex)
-  }, [selectedIndex, ImageItems, onSelect])
+  // useEffect(() => {
+  //   if (ImageItems.length > 0) onSelect(selectedIndex)
+  // }, [selectedIndex, ImageItems, onSelect])
 
   // useEffect(() => {
   //   let isCancelled = false
@@ -186,7 +204,8 @@ const ImageList = ({ onSelect, ImageItems, error, ...props }: ImageListProps) =>
             {ImageItems.map((image, i: number) => (
               <Card
                 key={image.src}
-                onClick={() => setSelectedIndex(i)}
+                data-image-index={i}
+                onClick={() => cardClickHandler(i)}
                 className={cn(
                   'cursor-pointer transition-transform duration-100 hover:scale-[1.03] relative aspect-square rounded-md',
                   selectedIndex === i ? 'ring-2 ring-blue-500 ring-offset-2' : 'opacity-80',
