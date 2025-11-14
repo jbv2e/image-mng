@@ -168,9 +168,8 @@ const ImageList = ({ onSelect, ImageItems, selectedIndex, error, ...props }: Ima
   // }, [ImageItems, error, isLoading]);
 
   return (
-    <section className='flex h-full flex-1 min-h-0 flex-col rounded-lg border bg-background/40  shadow-sm'>
+    <section className='flex h-full flex-1 min-h-0 flex-col     shadow-sm'>
       <div className='flex items-center justify-between gap-2'>
-        <h2 className='text-sm font-semibold'>이미지 목록</h2>
         <span className='text-xs text-muted-foreground'>{ImageItems.length} files</span>
       </div>
       {/* <div className='mt-3 flex-1 overflow-y-auto pr-1'>{renderContent()}</div> */}
@@ -193,14 +192,14 @@ const ImageList = ({ onSelect, ImageItems, selectedIndex, error, ...props }: Ima
       </div>} */}
 
       {isLoading ? (
-        <div className='mt-3 flex-1 overflow-y-auto pr-1'>Loading images...</div>
+        <div className='mt-3 flex-1 overflow-y-auto '>Loading images...</div>
       ) : error ? (
-        <div className='mt-3 flex-1 overflow-y-auto pr-1'>{error}</div>
+        <div className='mt-3 flex-1 overflow-y-auto '>{error}</div>
       ) : ImageItems.length === 0 ? (
-        <div className='mt-3 flex-1 overflow-y-auto pr-1'>No images available.</div>
+        <div className='mt-3 flex-1 overflow-y-auto '>No images available.</div>
       ) : (
-        <ScrollArea className='mt-3 flex-1 min-h-0 bg-background pr-1'>
-          <div className='flex w-full flex-col gap-2 p-2'>
+        <ScrollArea className='mt-3 flex-1 min-h-0 bg-background '>
+          <div className='flex w-full flex-col gap-2 p-1'>
             {ImageItems.map((image, i: number) => (
               <Card
                 key={image.src}

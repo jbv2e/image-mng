@@ -14,11 +14,11 @@ import { LayoutMenu } from './layoutMenu'
 
 // import { MainMenu } from './layout-menu/MainMenu'
 
-const nanumSquare = localFont({
-  src: '../../public/fonts/NanumSquareNeo-Variable.woff2',
-  variable: '--font-nanum-square',
-  display: 'swap',
-})
+// const nanumSquare = localFont({
+//   src: '../../public/fonts/NanumSquareNeo-Variable.woff2',
+//   variable: '--font-nanum-square',
+//   display: 'swap',
+// })
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -42,9 +42,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang='en'>
-      <body
-        className={`h-screen flex flex-col ${geistSans.variable} ${geistMono.variable} ${nanumSquare.variable} antialiased `}
-      >
+      <body className={`h-screen flex flex-col ${geistSans.variable} ${geistMono.variable} antialiased `}>
         <header className='w-full flex justify-start border-b '>
           <LayoutMenu />
           {/* <MainMenu /> */}
